@@ -1,4 +1,4 @@
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, combineLatest } from "rxjs";
 import { inkLog } from "../ink-log.js";
 import { Cog } from "./Cog.js";
 import { Hub } from "./Hub.js";
@@ -24,6 +24,12 @@ export class Propeller {
   public readonly stackBase: number;
   public readonly pCurr: number;
   public readonly dCurr: number;
+
+  private pinDir = new BehaviorSubject(0);
+  private pinData = new BehaviorSubject(0);
+
+  public readonly pinDir$ = this.pinDir.asObservable();
+  public readonly pinData$ = this.pinData.asObservable();
 
   constructor(binaryFilePath: string) {
     this.mainRam = new MainRam(binaryFilePath);
@@ -52,6 +58,11 @@ export class Propeller {
     this.cogs = cogs;
 
     this.spinInterpreter = new SpinInterpreter(this.mainRam, this.cogs);
+
+    combineLatest({
+      dir: combineLatest(cogs.map((c) => c.pinDir$)),
+      data: combineLatest(cogs.map((c) => c.pinData$)),
+    }).subscribe((cd) => inkLog(JSON.stringify({ cd })));
 
     this.clockFrequency = this.hub.mainRamReader.readLong(0);
     this.initialClk = this.hub.mainRamReader.readByte(4);

@@ -1,3 +1,4 @@
+import { BehaviorSubject } from "rxjs";
 import type { PickKeys } from "ts-essentials";
 import type { SystemCounter } from "./SystemCounter.js";
 
@@ -16,6 +17,8 @@ const SPECIAL_REGISTERS: Record<number, PickKeys<CogRegisters, number>> = {
   0x1fb: "phsb",
 } as const;
 
+const PIN_MASK = 0xffff;
+
 export class CogRegisters {
   private _par: number = 0;
   private _ina: number = 0;
@@ -30,6 +33,14 @@ export class CogRegisters {
   private _phsb: number = 0;
   private _vcfg: number = 0;
   private _vscl: number = 0;
+
+  private dir = new BehaviorSubject(0);
+  private in = new BehaviorSubject(0);
+  private out = new BehaviorSubject(0);
+
+  public readonly dir$ = this.dir.asObservable();
+  public readonly in$ = this.in.asObservable();
+  public readonly out$ = this.out.asObservable();
 
   constructor(private systemCounter: SystemCounter) {}
 
@@ -55,6 +66,12 @@ export class CogRegisters {
     return this._ina;
   }
 
+  set ina(val: number) {
+    this._ina = val & PIN_MASK;
+    this.in.next(this._ina);
+  }
+
+  // RESERVED
   get inb() {
     return this._inb;
   }
@@ -65,14 +82,12 @@ export class CogRegisters {
 
   set outa(value: number) {
     this._outa = value;
+    this.out.next(this._outa);
   }
 
+  // RESERVED
   get outb() {
     return this._outb;
-  }
-
-  set outb(value: number) {
-    this._outb = value;
   }
 
   get dira() {
@@ -81,14 +96,12 @@ export class CogRegisters {
 
   set dira(value: number) {
     this._dira = value;
+    this.dir.next(this._dira);
   }
 
+  // RESERVED
   get dirb() {
     return this._dirb;
-  }
-
-  set dirb(value: number) {
-    this._dirb = value;
   }
 
   get phsa() {
@@ -161,6 +174,9 @@ export class CogRegisters {
     }
     if (regName === "cnt" || regName === "ina" || regName === "inb") {
       throw new Error("CNT is readonly");
+    }
+    if (regName === "dirb" || regName === "outb") {
+      throw new Error(`${regName.toUpperCase()} is reserved for future use`);
     }
     this[regName] = value;
   }

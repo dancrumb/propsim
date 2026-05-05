@@ -5,6 +5,7 @@ import { Propeller } from "./chip/Propeller.js";
 import { useDialog } from "./DialogProvider.js";
 import CogsDisplay from "./ui/CogsDisplay.js";
 import { useEventBus } from "./ui/EventBus.js";
+import { GpioDisplay } from "./ui/GpioDisplay.js";
 import HubDisplay from "./ui/HubDisplay.js";
 import RunControl, { type RunSpeed } from "./ui/RunControl.js";
 import SystemClockDisplay from "./ui/SystemClockDisplay.js";
@@ -93,6 +94,15 @@ export default function Demo({ propeller }: { propeller: Propeller }) {
           <WallClockDisplay propeller={propeller} />
         </Box>
         <CogsDisplay currentCog={currentCog} cogs={cogs} />
+      </Box>
+      <Box flexDirection="row" justifyContent="center" width={"100%"}>
+        <GpioDisplay
+          pins={Array(32)
+            .fill(0)
+            .map((_, idx) => {
+              return { dir: !!(idx & 1) ? "out" : "in", state: !!(idx & 2) };
+            })}
+        />
       </Box>
       <Box flexDirection="row" justifyContent="center" width={"100%"}>
         <RunControl onChangeState={handleRunControlChange} state={runSpeed} />

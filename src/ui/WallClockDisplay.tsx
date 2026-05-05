@@ -27,10 +27,10 @@ export default function WallClockDisplay({
         borderStyle={"single"}
       >
         <Text>
-          {Number(seconds).toFixed(1)}s <Newline />
-          {Number(mSeconds - seconds * 1_000).toFixed(1)}ms <Newline />
-          {Number(uSeconds - mSeconds * 1000).toFixed(1)}us <Newline />
-          {Number(nSeconds - uSeconds * 1000).toFixed(1)}ns
+          {Math.round(seconds)}s <Newline />
+          {Math.round(mSeconds - seconds * 1000).toFixed(0)}ms <Newline />
+          {Math.round(uSeconds - mSeconds * 1000)}us <Newline />
+          {Math.round(nSeconds - uSeconds * 1000)}ns
         </Text>
       </Box>
       <Box paddingRight={1}>

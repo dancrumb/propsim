@@ -1,7 +1,8 @@
 import EventEmitter from "node:events";
 import { BehaviorSubject, combineLatest, Observable } from "rxjs";
+import { inkLog } from "../ink-log.js";
 import type { Operation } from "../Operation.js";
-import { h16, h32 } from "../utils/val-display.js";
+import { b16, h16, h32 } from "../utils/val-display.js";
 import { CogFlags } from "./CogFlags.js";
 import { CogProcessor } from "./CogProcessor.js";
 import { CogRam } from "./CogRam.js";
@@ -11,7 +12,7 @@ import type { SystemClock } from "./SystemClock.js";
 import type { SystemCounter } from "./SystemCounter.js";
 
 export class Cog extends EventEmitter {
-  public debug = true;
+  public debug = false;
   private ram: CogRam;
   private registers: CogRegisters;
   public readonly running$ = new BehaviorSubject<boolean>(false);
@@ -23,6 +24,12 @@ export class Cog extends EventEmitter {
 
   public readonly pc$: Observable<number>;
   public readonly currentOperation$: Observable<Operation | null>;
+
+  private pinDir = new BehaviorSubject(0);
+  private pinData = new BehaviorSubject(0);
+
+  public readonly pinDir$ = this.pinDir.asObservable();
+  public readonly pinData$ = this.pinData.asObservable();
 
   private programCounter$ = new BehaviorSubject<number>(0);
 
@@ -48,6 +55,19 @@ export class Cog extends EventEmitter {
 
     this.pc$ = this.programCounter$.asObservable();
     this.currentOperation$ = this.processor.currentOperation$.asObservable();
+
+    combineLatest({
+      dir: this.registers.dir$,
+      in: this.registers.in$,
+      out: this.registers.out$,
+    }).subscribe((gpio) => {
+      inkLog(`
+COG ${this.id}
+DIR   ${h16(gpio.dir)}
+IN:   ${b16(gpio.in)} 
+OUT:  ${b16(gpio.out)}       
+`);
+    });
   }
 
   public log(message: string) {
